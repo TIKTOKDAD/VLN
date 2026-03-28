@@ -1,0 +1,2 @@
+{"task": "Go to the kitchen and stop near the table.", "images": ["data/demo/frame_000.png", "data/demo/frame_001.png"], "gen_kwargs": {"temperature": 0, "max_new_tokens": 24}}
+{"task": "Turn right, move forward to the sofa, then stop.", "images": ["data/demo/frame_010.png", "data/demo/frame_011.png"], "gen_kwargs": {"temperature": 0, "max_new_tokens": 24}}

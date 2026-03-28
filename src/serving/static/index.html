@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JanusVLN 网关测试台</title>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --panel: #fffdf8;
+      --ink: #1f2937;
+      --muted: #5f6b7a;
+      --accent: #0d9488;
+      --accent2: #f59e0b;
+      --line: #e7dfd3;
+      --bad: #b91c1c;
+      --good: #047857;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 10% 10%, #fff8e8 0%, var(--bg) 45%),
+                  radial-gradient(circle at 85% 90%, #e8fffb 0%, var(--bg) 42%);
+      color: var(--ink);
+      font-family: "Segoe UI", "Noto Sans", sans-serif;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+    }
+
+    .stack {
+      display: grid;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 6px 18px rgba(20, 28, 45, 0.05);
+      padding: 16px;
+    }
+
+    h1 {
+      font-size: 22px;
+      margin: 0 0 8px;
+      letter-spacing: 0.2px;
+    }
+
+    .sub {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    textarea, input, button {
+      width: 100%;
+      font-size: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: white;
+      color: var(--ink);
+      padding: 10px 12px;
+      outline: none;
+    }
+
+    textarea:focus, input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+    }
+
+    textarea { min-height: 110px; resize: vertical; }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 10px;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, var(--accent), #14b8a6);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 120ms ease, box-shadow 120ms ease;
+      box-shadow: 0 5px 12px rgba(13, 148, 136, 0.25);
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
+
+    .ghost {
+      background: white;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      cursor: pointer;
+      width: auto;
+      padding: 10px 14px;
+    }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .status.good { color: var(--good); }
+    .status.bad { color: var(--bad); }
+
+    .preview {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .preview img {
+      width: 86px;
+      height: 62px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      opacity: 0;
+      transform: translateY(4px);
+      animation: in 260ms ease forwards;
+    }
+
+    @keyframes in {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .output {
+      white-space: pre-wrap;
+      min-height: 170px;
+      line-height: 1.45;
+      font-size: 15px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .json {
+      margin-top: 12px;
+      background: #0f172a;
+      color: #dbeafe;
+      border-radius: 10px;
+      padding: 12px;
+      font-family: Consolas, Menlo, monospace;
+      font-size: 12px;
+      max-height: 260px;
+      overflow: auto;
+    }
+
+    .logs {
+      margin-top: 12px;
+      background: #111827;
+      color: #c7d2fe;
+      border-radius: 10px;
+      padding: 12px;
+      font-family: Consolas, Menlo, monospace;
+      font-size: 12px;
+      max-height: 220px;
+      overflow: auto;
+      white-space: pre-wrap;
+    }
+
+    .history {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      padding: 10px;
+      max-height: 220px;
+      overflow: auto;
+      display: grid;
+      gap: 8px;
+    }
+
+    .bubble {
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      line-height: 1.4;
+      border: 1px solid var(--line);
+      white-space: pre-wrap;
+    }
+
+    .bubble.user { background: #f0fdfa; }
+    .bubble.assistant { background: #fffbeb; }
+
+    .bench-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .bench-result {
+      margin-top: 10px;
+      white-space: pre-wrap;
+      background: #0b1220;
+      color: #dbeafe;
+      border-radius: 10px;
+      padding: 10px;
+      font-family: Consolas, Menlo, monospace;
+      font-size: 12px;
+      min-height: 110px;
+    }
+
+    @media (max-width: 900px) {
+      .wrap { grid-template-columns: 1fr; }
+      body { padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="stack">
+      <section class="card">
+        <h1>JanusVLN 网关测试台</h1>
+        <p class="sub">将多图 VLN 请求发送到本地 OpenAI 兼容网关进行调试。</p>
+
+        <label for="model">模型名称</label>
+        <input id="model" value="janusvln" />
+
+        <label for="task" style="margin-top: 10px;">任务指令</label>
+        <textarea id="task" placeholder="示例：前往厨房并在桌子附近停止。"></textarea>
+
+        <label for="images" style="margin-top: 10px;">图像输入（按历史到当前顺序）</label>
+        <input id="images" type="file" accept="image/*" multiple />
+        <div id="preview" class="preview"></div>
+
+        <div class="row">
+          <div>
+            <label for="temperature">温度系数</label>
+            <input id="temperature" type="number" step="0.1" min="0" max="2" value="0" />
+          </div>
+          <div>
+            <label for="maxTokens">最大输出 Token</label>
+            <input id="maxTokens" type="number" min="1" max="256" value="24" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="useHistory">启用多轮历史</label>
+            <input id="useHistory" type="checkbox" />
+          </div>
+          <div>
+            <label>历史轮数</label>
+            <input id="historyLen" type="text" value="0 轮" disabled />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="strictMode">严格单轮模式</label>
+            <input id="strictMode" type="checkbox" checked />
+          </div>
+          <div>
+            <label for="lastFingerprint">最近一次输入指纹</label>
+            <input id="lastFingerprint" type="text" value="-" disabled />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="debugTiming">返回调试耗时</label>
+            <input id="debugTiming" type="checkbox" />
+          </div>
+          <div>
+            <label for="lastServerTiming">最近服务端耗时</label>
+            <input id="lastServerTiming" type="text" value="-" disabled />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="liveLog">开启实时日志</label>
+            <input id="liveLog" type="checkbox" checked />
+          </div>
+          <div>
+            <label for="lastRequestId">最近请求 ID</label>
+            <input id="lastRequestId" type="text" value="-" disabled />
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="send" class="btn">发送请求</button>
+          <button id="fill" class="ghost" type="button">填充示例</button>
+          <button id="clearHistory" class="ghost" type="button">清空历史</button>
+        </div>
+
+        <div class="meta">
+          <span id="status" class="status">空闲</span>
+          <span id="latency">-</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <label>快速压测</label>
+        <div class="bench-grid">
+          <div>
+            <label for="benchTotal">总请求数</label>
+            <input id="benchTotal" type="number" min="1" value="20" />
+          </div>
+          <div>
+            <label for="benchConc">并发数</label>
+            <input id="benchConc" type="number" min="1" value="4" />
+          </div>
+        </div>
+        <div class="actions">
+          <button id="runBench" class="btn">开始压测</button>
+          <button id="stopBench" class="ghost" type="button">停止</button>
+          <div></div>
+        </div>
+        <div id="benchResult" class="bench-result">尚未开始压测。</div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <label>模型输出</label>
+        <div id="answer" class="output">模型响应会显示在这里。</div>
+
+        <label style="margin-top: 12px;">对话历史</label>
+        <div id="history" class="history"></div>
+      </section>
+
+      <section class="card">
+        <label>最近一次请求 Payload</label>
+        <div id="payload" class="json">{}</div>
+        <label style="margin-top: 12px;">实时日志</label>
+        <div id="liveLogs" class="logs">未开启实时日志。</div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const modelEl = document.getElementById("model");
+    const taskEl = document.getElementById("task");
+    const imagesEl = document.getElementById("images");
+    const temperatureEl = document.getElementById("temperature");
+    const maxTokensEl = document.getElementById("maxTokens");
+    const sendEl = document.getElementById("send");
+    const fillEl = document.getElementById("fill");
+    const clearHistoryEl = document.getElementById("clearHistory");
+    const useHistoryEl = document.getElementById("useHistory");
+    const strictModeEl = document.getElementById("strictMode");
+    const debugTimingEl = document.getElementById("debugTiming");
+    const liveLogEl = document.getElementById("liveLog");
+    const lastFingerprintEl = document.getElementById("lastFingerprint");
+    const lastServerTimingEl = document.getElementById("lastServerTiming");
+    const lastRequestIdEl = document.getElementById("lastRequestId");
+    const historyLenEl = document.getElementById("historyLen");
+    const statusEl = document.getElementById("status");
+    const latencyEl = document.getElementById("latency");
+    const answerEl = document.getElementById("answer");
+    const payloadEl = document.getElementById("payload");
+    const previewEl = document.getElementById("preview");
+    const historyEl = document.getElementById("history");
+    const benchTotalEl = document.getElementById("benchTotal");
+    const benchConcEl = document.getElementById("benchConc");
+    const runBenchEl = document.getElementById("runBench");
+    const stopBenchEl = document.getElementById("stopBench");
+    const benchResultEl = document.getElementById("benchResult");
+    const liveLogsEl = document.getElementById("liveLogs");
+
+    const chatHistory = [];
+    let stopBenchmark = false;
+    let liveLogTimer = null;
+    const LIVE_LOG_POLL_MS = 1200;
+
+    function makeClientRequestId() {
+      if (typeof crypto !== "undefined" && crypto.randomUUID) {
+        return "ui-" + crypto.randomUUID();
+      }
+      return "ui-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+    }
+
+    function clearLiveLogPolling() {
+      if (liveLogTimer) {
+        clearInterval(liveLogTimer);
+        liveLogTimer = null;
+      }
+    }
+
+    function renderLiveLogs(events, done = false, err = "") {
+      if (!events || !events.length) {
+        liveLogsEl.textContent = done ? "请求结束，无日志事件。" : "等待日志中...";
+        return;
+      }
+      const lines = events.map((ev) => {
+        const t = new Date((ev.ts || 0) * 1000).toLocaleTimeString();
+        const extra = ev.extra ? ` ${JSON.stringify(ev.extra)}` : "";
+        return `[${t}] [${ev.stage}] ${ev.message}${extra}`;
+      });
+      if (done) {
+        lines.push(err ? `DONE with error: ${err}` : "DONE");
+      }
+      liveLogsEl.textContent = lines.join("\n");
+      liveLogsEl.scrollTop = liveLogsEl.scrollHeight;
+    }
+
+    async function fetchAndRenderLogs(requestId) {
+      const resp = await fetch(`/v1/debug/logs/${encodeURIComponent(requestId)}`);
+      const data = await resp.json();
+      renderLiveLogs(data.events || [], !!data.done, data.error || "");
+      return data;
+    }
+
+    function setStatus(msg, ok = true) {
+      statusEl.textContent = msg;
+      statusEl.className = ok ? "status good" : "status bad";
+    }
+
+    function readAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderHistory() {
+      historyEl.innerHTML = "";
+      for (const msg of chatHistory) {
+        const node = document.createElement("div");
+        node.className = `bubble ${msg.role}`;
+        node.textContent = `${msg.role}: ${msg.content}`;
+        historyEl.appendChild(node);
+      }
+      historyLenEl.value = `${Math.floor(chatHistory.length / 2)} 轮`;
+    }
+
+    function buildHistoryMessages() {
+      if (!useHistoryEl.checked) {
+        return [];
+      }
+      return chatHistory.map((msg) => ({ role: msg.role, content: msg.content }));
+    }
+
+    async function buildPayload() {
+      const files = Array.from(imagesEl.files || []);
+      const content = [
+        { type: "text", text: taskEl.value.trim() }
+      ];
+
+      for (const f of files) {
+        const dataUrl = await readAsDataUrl(f);
+        content.push({ type: "image_url", image_url: { url: dataUrl } });
+      }
+
+      const messages = buildHistoryMessages();
+      messages.push({ role: "user", content });
+      const clientRequestId = makeClientRequestId();
+
+      return {
+        model: modelEl.value.trim(),
+        messages,
+        client_request_id: clientRequestId,
+        temperature: Number(temperatureEl.value),
+        max_tokens: Number(maxTokensEl.value),
+        strict_single_turn: !!strictModeEl.checked,
+        debug_timing: !!debugTimingEl.checked,
+        n: 1,
+        stream: false
+      };
+    }
+
+    function updatePreview() {
+      previewEl.innerHTML = "";
+      const files = Array.from(imagesEl.files || []);
+      files.forEach((file, idx) => {
+        const img = document.createElement("img");
+        img.alt = "frame-" + idx;
+        img.title = file.name;
+        img.src = URL.createObjectURL(file);
+        previewEl.appendChild(img);
+      });
+    }
+
+    imagesEl.addEventListener("change", updatePreview);
+
+    fillEl.addEventListener("click", () => {
+      taskEl.value = "前往厨房并在桌子附近停止。";
+      temperatureEl.value = "0";
+      maxTokensEl.value = "24";
+      setStatus("已填充示例", true);
+    });
+
+    clearHistoryEl.addEventListener("click", () => {
+      chatHistory.length = 0;
+      renderHistory();
+      setStatus("已清空历史", true);
+    });
+
+    stopBenchEl.addEventListener("click", () => {
+      stopBenchmark = true;
+    });
+
+    sendEl.addEventListener("click", async () => {
+      if (!taskEl.value.trim()) {
+        setStatus("请输入任务指令", false);
+        return;
+      }
+      if (!imagesEl.files || imagesEl.files.length === 0) {
+        setStatus("请至少上传一张图片", false);
+        return;
+      }
+      if (!modelEl.value.trim()) {
+        setStatus("请输入模型名称", false);
+        return;
+      }
+
+      sendEl.disabled = true;
+      answerEl.textContent = "等待模型响应中...";
+      latencyEl.textContent = "-";
+      clearLiveLogPolling();
+      if (liveLogEl.checked) {
+        liveLogsEl.textContent = "实时日志初始化中...";
+      } else {
+        liveLogsEl.textContent = "未开启实时日志。";
+      }
+      setStatus("请求发送中...", true);
+
+      const t0 = performance.now();
+      try {
+        const payload = await buildPayload();
+        const requestId = payload.client_request_id;
+        lastRequestIdEl.value = requestId;
+        payloadEl.textContent = JSON.stringify(payload, null, 2).slice(0, 12000);
+
+        if (liveLogEl.checked) {
+          liveLogTimer = setInterval(async () => {
+            try {
+              const d = await fetchAndRenderLogs(requestId);
+              if (d.done) {
+                clearLiveLogPolling();
+              }
+            } catch (_) {
+              // Keep polling even if one fetch fails.
+            }
+          }, LIVE_LOG_POLL_MS);
+        }
+
+        const resp = await fetch("/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const latency = performance.now() - t0;
+        latencyEl.textContent = latency.toFixed(1) + " ms";
+
+        const data = await resp.json();
+        if (liveLogEl.checked) {
+          try {
+            await fetchAndRenderLogs(requestId);
+          } catch (_) {
+            // Ignore final pull failure.
+          }
+        }
+        if (!resp.ok) {
+          answerEl.textContent = JSON.stringify(data, null, 2);
+          setStatus("请求失败", false);
+          return;
+        }
+
+        const content = data?.choices?.[0]?.message?.content || "(empty)";
+        answerEl.textContent = content;
+        lastFingerprintEl.value = data?.input_fingerprint || "-";
+        const serverTotal = data?.debug_timing?.server_timing_ms?.total;
+        if (typeof serverTotal === "number") {
+          lastServerTimingEl.value = `${serverTotal.toFixed(1)} ms`;
+          latencyEl.textContent = `${latency.toFixed(1)} ms (服务端 ${serverTotal.toFixed(1)} ms)`;
+        } else {
+          lastServerTimingEl.value = "-";
+        }
+        chatHistory.push({ role: "user", content: taskEl.value.trim() });
+        chatHistory.push({ role: "assistant", content });
+        renderHistory();
+
+        if (data?.debug_timing) {
+          payloadEl.textContent = JSON.stringify(
+            {
+              request: payload,
+              response_debug_timing: data.debug_timing,
+            },
+            null,
+            2,
+          ).slice(0, 12000);
+        }
+        setStatus("请求成功", true);
+      } catch (err) {
+        answerEl.textContent = String(err);
+        setStatus("请求异常", false);
+      } finally {
+        clearLiveLogPolling();
+        sendEl.disabled = false;
+      }
+    });
+
+    function percentile(sortedVals, q) {
+      if (!sortedVals.length) {
+        return 0;
+      }
+      const idx = Math.floor((sortedVals.length - 1) * q);
+      return sortedVals[idx];
+    }
+
+    async function oneBenchmarkRequest(payload) {
+      const t0 = performance.now();
+      try {
+        const resp = await fetch("/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const dt = performance.now() - t0;
+        return { ok: resp.ok, latency: dt };
+      } catch (e) {
+        const dt = performance.now() - t0;
+        return { ok: false, latency: dt };
+      }
+    }
+
+    runBenchEl.addEventListener("click", async () => {
+      if (!taskEl.value.trim()) {
+        setStatus("请输入任务指令", false);
+        return;
+      }
+      if (!imagesEl.files || imagesEl.files.length === 0) {
+        setStatus("请至少上传一张图片", false);
+        return;
+      }
+
+      const total = Math.max(1, Number(benchTotalEl.value));
+      const conc = Math.max(1, Number(benchConcEl.value));
+      stopBenchmark = false;
+      runBenchEl.disabled = true;
+      benchResultEl.textContent = "压测进行中...";
+
+      try {
+        const payload = await buildPayload();
+        const latencies = [];
+        let okCount = 0;
+        let issued = 0;
+
+        const started = performance.now();
+        async function worker() {
+          while (!stopBenchmark && issued < total) {
+            issued += 1;
+            const res = await oneBenchmarkRequest(payload);
+            latencies.push(res.latency);
+            if (res.ok) {
+              okCount += 1;
+            }
+            benchResultEl.textContent = `压测中... ${latencies.length}/${total}`;
+          }
+        }
+
+        const workers = [];
+        for (let i = 0; i < conc; i += 1) {
+          workers.push(worker());
+        }
+        await Promise.all(workers);
+        const elapsed = (performance.now() - started) / 1000;
+        latencies.sort((a, b) => a - b);
+        const failCount = latencies.length - okCount;
+        const qps = elapsed > 0 ? (latencies.length / elapsed) : 0;
+
+        benchResultEl.textContent = [
+          `总请求=${latencies.length}, 成功=${okCount}, 失败=${failCount}`,
+          `耗时=${elapsed.toFixed(3)}s, QPS=${qps.toFixed(3)}`,
+          `p50=${percentile(latencies, 0.5).toFixed(1)}ms`,
+          `p95=${percentile(latencies, 0.95).toFixed(1)}ms`,
+          `p99=${percentile(latencies, 0.99).toFixed(1)}ms`
+        ].join("\n");
+      } catch (err) {
+        benchResultEl.textContent = `压测异常: ${String(err)}`;
+      } finally {
+        runBenchEl.disabled = false;
+      }
+    });
+
+    renderHistory();
+  </script>
+</body>
+</html>
